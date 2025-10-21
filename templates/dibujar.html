@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dibujar - Detector de Emociones</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: #333;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+        
+        .drawing-area {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        #drawingCanvas {
+            width: 100%;
+            height: 400px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            cursor: crosshair;
+            display: block;
+            margin: 0 auto;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .color-btn {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #fff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .color-btn.active {
+            border-color: #333;
+        }
+        
+        .brush-size {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .action-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+        
+        .analyze-btn {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .analyze-btn:hover {
+            background: #45a049;
+            transform: scale(1.05);
+        }
+        
+        .clear-btn {
+            background: #f44336;
+            color: white;
+        }
+        
+        .clear-btn:hover {
+            background: #da190b;
+            transform: scale(1.05);
+        }
+        
+        .back-btn {
+            background: #2196F3;
+            color: white;
+        }
+        
+        .back-btn:hover {
+            background: #0b7dda;
+            transform: scale(1.05);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 2s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @media (max-width: 768px) {
+            #drawingCanvas {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>✏️ Zona de Dibujo</h1>
+            <p>Dibuja libremente y descubre qué emoción expresa tu creación</p>
+        </div>
+        
+        <div class="drawing-area">
+            <canvas id="drawingCanvas" width="800" height="400"></canvas>
+            
+            <div class="controls">
+                <!-- Colores -->
+                <div class="color-btn active" style="background: #000000;" data-color="#000000"></div>
+                <div class="color-btn" style="background: #FF0000;" data-color="#FF0000"></div>
+                <div class="color-btn" style="background: #0000FF;" data-color="#0000FF"></div>
+                <div class="color-btn" style="background: #008000;" data-color="#008000"></div>
+                <div class="color-btn" style="background: #FFFF00;" data-color="#FFFF00"></div>
+                <div class="color-btn" style="background: #FFA500;" data-color="#FFA500"></div>
+                <div class="color-btn" style="background: #800080;" data-color="#800080"></div>
+                
+                <!-- Tamaño del pincel -->
+                <div class="brush-size">
+                    <label>Tamaño:</label>
+                    <input type="range" id="brushSize" min="1" max="20" value="5">
+                </div>
+            </div>
+            
+            <div class="controls">
+                <button class="action-btn clear-btn" onclick="clearCanvas()">🧹 Limpiar</button>
+                <button class="action-btn analyze-btn" onclick="analyzeDrawing()">🔍 Analizar Emoción</button>
+                <button class="action-btn back-btn" onclick="window.location.href='/'">← Volver</button>
+            </div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analizando tu dibujo con IA...</p>
+        </div>
+    </div>
+
+    <script>
+        // Configuración del canvas
+        const canvas = document.getElementById('drawingCanvas');
+        const ctx = canvas.getContext('2d');
+        let painting = false;
+        let currentColor = '#000000';
+        let brushSize = 5;
+
+        // Ajustar tamaño del canvas para pantallas
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth - 40;
+            canvas.height = 400;
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Inicializar canvas
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Eventos de dibujo
+        function startPosition(e) {
+            painting = true;
+            draw(e);
+        }
+
+        function endPosition() {
+            painting = false;
+            ctx.beginPath();
+        }
+
+        function draw(e) {
+            if (!painting) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            ctx.lineWidth = brushSize;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = currentColor;
+
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        // Event listeners
+        canvas.addEventListener('mousedown', startPosition);
+        canvas.addEventListener('mouseup', endPosition);
+        canvas.addEventListener('mousemove', draw);
+
+        // Para dispositivos táctiles
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            startPosition(e.touches[0]);
+        });
+
+        canvas.addEventListener('touchend', endPosition);
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            draw(e.touches[0]);
+        });
+
+        // Cambiar color
+        document.querySelectorAll('.color-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentColor = this.getAttribute('data-color');
+            });
+        });
+
+        // Cambiar tamaño del pincel
+        document.getElementById('brushSize').addEventListener('input', function() {
+            brushSize = this.value;
+        });
+
+        // Limpiar canvas
+        function clearCanvas() {
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Analizar dibujo
+        function analyzeDrawing() {
+            const loading = document.getElementById('loading');
+            loading.style.display = 'block';
+
+            // Convertir canvas a imagen
+            const imageData = canvas.toDataURL('image/png');
+
+            // Enviar al servidor
+            fetch('/save_drawing', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ image: imageData })
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.style.display = 'none';
+                if (data.success) {
+                    localStorage.setItem('lastResult', JSON.stringify(data));
+                    window.location.href = '/resultados';
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                loading.style.display = 'none';
+                alert('Error analizando dibujo: ' + error);
+            });
+        }
+
+        // Inicializar con canvas blanco
+        clearCanvas();
+    </script>
+</body>
+</html>

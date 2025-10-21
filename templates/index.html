@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detector de Emociones en Dibujos - Feria Científica</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 1.2em;
+        }
+        
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .option-card {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: 3px solid transparent;
+        }
+        
+        .option-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            border-color: #667eea;
+        }
+        
+        .option-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+        
+        .option-card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+        
+        .option-card p {
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .info-section {
+            background: #e3f2fd;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 30px;
+        }
+        
+        .info-section h3 {
+            color: #1976d2;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .emociones-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .emocion-item {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            transition: transform 0.2s;
+        }
+        
+        .emocion-item:hover {
+            transform: scale(1.05);
+        }
+        
+        .emocion-emoji {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        @media (max-width: 768px) {
+            .options {
+                grid-template-columns: 1fr;
+            }
+            
+            .emociones-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 Detector de Emociones en Dibujos</h1>
+            <p>Proyecto de Feria Científica - Usando Inteligencia Artificial</p>
+        </div>
+        
+        <div class="options">
+            <div class="option-card" onclick="window.location.href='/dibujar'">
+                <div class="option-icon">✏️</div>
+                <h3>Crear un Dibujo</h3>
+                <p>Dibuja directamente en la pantalla y descubre qué emoción expresa tu creación</p>
+            </div>
+            
+            <div class="option-card" onclick="document.getElementById('fileInput').click()">
+                <div class="option-icon">📁</div>
+                <h3>Subir una Imagen</h3>
+                <p>Sube un dibujo que ya tengas hecho y analízalo con nuestra IA</p>
+            </div>
+        </div>
+        
+        <div class="info-section">
+            <h3>¿Qué emociones podemos detectar?</h3>
+            <div class="emociones-grid">
+                <div class="emocion-item">
+                    <div class="emocion-emoji">😊</div>
+                    <div>Felicidad</div>
+                </div>
+                <div class="emocion-item">
+                    <div class="emocion-emoji">😢</div>
+                    <div>Tristeza</div>
+                </div>
+                <div class="emocion-item">
+                    <div class="emocion-emoji">😠</div>
+                    <div>Enojo</div>
+                </div>
+                <div class="emocion-item">
+                    <div class="emocion-emoji">😨</div>
+                    <div>Miedo</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="warning">
+            <strong>⚠️ Importante:</strong> Este es un proyecto educativo. Los resultados son aproximaciones 
+            y no sustituyen la evaluación de profesionales de la salud mental.
+        </div>
+    </div>
+    
+    <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="uploadFile(this.files[0])">
+    
+    <script>
+        function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Mostrar resultados en una nueva página
+                    localStorage.setItem('lastResult', JSON.stringify(data));
+                    window.location.href = '/resultados';
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('Error subiendo archivo: ' + error);
+            });
+        }
+    </script>
+</body>
+</html>
